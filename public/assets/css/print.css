@@ -1,0 +1,68 @@
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 16mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF;
+    color: #000000;
+  }
+
+  body {
+    font: 400 11pt/1.5 var(--font-isi);
+  }
+
+  .site-header,
+  .sidebar,
+  .staff-main__inner > .pesan,
+  .no-print,
+  .btn,
+  .dialog {
+    display: none !important;
+  }
+
+  .staff-shell,
+  .staff-main,
+  .staff-main__inner,
+  .member-shell {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: #000000;
+    font-family: var(--font-judul);
+  }
+
+  .cetak-judul {
+    margin-bottom: 16pt;
+    font-size: 20pt;
+  }
+
+  .cetak-tabel {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .cetak-tabel th,
+  .cetak-tabel td {
+    padding: 6pt 0;
+    border-bottom: 1px solid #000000;
+    text-align: left;
+  }
+
+  .cetak-tabel th {
+    width: 40%;
+    font-weight: 400;
+  }
+
+  .cetak-kode {
+    font-family: var(--font-kode);
+  }
+}
