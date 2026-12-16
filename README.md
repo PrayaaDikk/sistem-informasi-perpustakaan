@@ -74,6 +74,23 @@ Password disimpan sebagai hash di seed. Jika perlu kredensial lokal untuk penguj
 - `debug` — mode debug (`true`/`false`)
 - `timezone` — zona waktu (default `Asia/Jakarta`)
 
+## Menjalankan testing
+Pengujian menggunakan skrip PHP sederhana (`tests/run.php`) yang memeriksa logika layanan/validasi dan skenario peminjaman–pengembalian–denda–reservasi ke database.
+
+Prasyarat:
+- Konfigurasi database sudah benar (`config/database.php`).
+- Migrasi sudah dijalankan (`php database/migrate.php`).
+
+Jalankan dari root project:
+```bash
+php tests/run.php
+```
+
+Hasil:
+- Setiap cek ditampilkan sebagai `PASS`/`FAIL`.
+- Skrip membuat data uji sementara lalu membersihkannya kembali.
+- Exit code `0` jika semua lulus, `1` jika ada yang gagal.
+
 ## Catatan
 - Backup database dari menu Admin membutuhkan utilitas `mysqldump` tersedia di PATH server.
 - Folder `storage/` digunakan untuk kebutuhan penyimpanan aplikasi (mis. backup/log sesuai implementasi). Pastikan dapat ditulis oleh web server.
