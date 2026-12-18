@@ -43,7 +43,7 @@
 
 <div class="no-print">
   <div class="tabel__aksi">
-    <?php if ($data['status_peminjaman'] === 'dipinjam'): ?>
+    <?php if (in_array($data['status_peminjaman'], ['dipinjam', 'terlambat'], true) && $data['tanggal_kembali'] === null): ?>
       <a class="btn btn--utama" href="<?= url('pengembalian') ?>?cari=<?= (int) $data['id_peminjaman'] ?>">Proses Pengembalian</a>
     <?php else: ?>
       <a class="btn btn--utama" href="<?= url('pengembalian/' . (int) $data['id_peminjaman'] . '/bukti') ?>">Lihat Bukti</a>

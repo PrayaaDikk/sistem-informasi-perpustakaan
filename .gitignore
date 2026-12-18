@@ -2,3 +2,5 @@ storage/backups/*
 !storage/backups/.gitkeep
 config/database.php
 *.log
+/docs
+/PROMPT.

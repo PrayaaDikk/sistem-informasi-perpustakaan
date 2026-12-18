@@ -20,7 +20,7 @@ final class PerpanjanganService
                 if ($peminjaman === null) {
                     return self::ditolak('Data peminjaman tidak ditemukan.');
                 }
-                if ($peminjaman['status'] !== 'dipinjam') {
+                if (!in_array($peminjaman['status'], ['dipinjam', 'terlambat'], true)) {
                     return self::ditolak('Peminjaman tidak aktif.');
                 }
                 if ((int) $peminjaman['jumlah_perpanjang'] >= (int) $aturan['maks_perpanjang']) {

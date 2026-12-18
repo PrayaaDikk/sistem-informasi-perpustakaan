@@ -122,7 +122,7 @@
 
   <dialog class="dialog" id="dialog-selesaikan">
     <h3>Selesaikan Pengembalian</h3>
-    <p class="dialog__teks">Stok buku akan ditambah dan status peminjaman menjadi dikembalikan.</p>
+    <p class="dialog__teks">Stok buku akan ditambah dan status peminjaman akan diperbarui sesuai kondisi pengembalian.</p>
     <div class="dialog__aksi">
       <button class="btn btn--sekunder" type="button" data-dialog-close>Batal</button>
       <form method="post" action="<?= url('pengembalian/' . (int) $peminjaman['id_peminjaman'] . '/selesaikan') ?>">

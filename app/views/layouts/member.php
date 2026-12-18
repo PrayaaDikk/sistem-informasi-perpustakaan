@@ -33,6 +33,35 @@
   </header>
   <main class="member-shell">
     <?php \App\Core\View::partial('partials.flash', ['flash' => $flash]); ?>
+    <?php if (($user['role'] ?? '') === 'anggota' && !empty($user['id_anggota'])): ?>
+      <?php $notifikasiBelumDibaca = \App\Services\NotifikasiService::terbaruBelumDibaca((int) $user['id_anggota']); ?>
+      <?php $jumlahNotifikasi = \App\Services\NotifikasiService::jumlahBelumDibaca((int) $user['id_anggota']); ?>
+      <?php if ($jumlahNotifikasi > 0): ?>
+        <section class="panel mb-5" aria-label="Notifikasi">
+          <div class="panel__isi">
+            <div class="baris baris--antara mb-4">
+              <div>
+                <h2 class="mt-0 mb-1">Notifikasi</h2>
+                <p class="muted mt-0 mb-0"><?= (int) $jumlahNotifikasi ?> belum dibaca.</p>
+              </div>
+              <form method="post" action="<?= url('notifikasi/baca') ?>">
+                <?= csrf_field() ?>
+                <button class="btn btn--sekunder btn--kecil" type="submit">Tandai sudah dibaca</button>
+              </form>
+            </div>
+            <ul class="mt-0 mb-0">
+              <?php foreach ($notifikasiBelumDibaca as $notif): ?>
+                <li class="mb-2">
+                  <strong><?= e($notif['judul']) ?></strong><br>
+                  <span><?= e($notif['pesan']) ?></span>
+                  <div class="kecil muted"><?= e($notif['dibuat_pada']) ?></div>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
+        </section>
+      <?php endif; ?>
+    <?php endif; ?>
     <?= $content ?>
   </main>
   <script src="<?= url('assets/js/app.js') ?>" defer></script>

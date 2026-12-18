@@ -22,7 +22,7 @@ final class PengembalianController extends Controller
         if ($cari !== '') {
             $id = (int) $cari;
             $peminjaman = PengembalianService::cari($id);
-            if ($peminjaman === null || $peminjaman['status_peminjaman'] !== 'dipinjam') {
+            if ($peminjaman === null || !in_array($peminjaman['status_peminjaman'], ['dipinjam', 'terlambat'], true)) {
                 $this->flash('danger', 'Data tidak valid.');
                 $peminjaman = null;
             } else {
@@ -74,7 +74,7 @@ final class PengembalianController extends Controller
         if ($hasil['success']) {
             $pesan = $hasil['message'];
             if (!empty($hasil['notifikasi'])) {
-                $pesan .= ' Pemesan pertama akan diberi tahu.';
+                $pesan .= ' Notifikasi dikirim ke pemesan pertama.';
             }
             $this->flash('success', $pesan);
             $this->redirect('/pengembalian/' . $idPeminjaman . '/bukti');

@@ -12,7 +12,9 @@ final class App
     {
         self::$config = $config;
         date_default_timezone_set(self::config('timezone', 'Asia/Jakarta'));
-        self::$db = new Database(self::config('database', []));
+        $database = self::config('database', []);
+        $database['timezone'] = self::config('db_timezone', '+07:00');
+        self::$db = new Database($database);
     }
 
     public static function config(string $key, mixed $default = null): mixed

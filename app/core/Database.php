@@ -26,6 +26,8 @@ final class Database
                 PDO::ATTR_EMULATE_PREPARES => false,
                 PDO::ATTR_STRINGIFY_FETCHES => false,
             ]);
+            $timezone = $config['timezone'] ?? '+07:00';
+            $this->pdo->prepare('SET time_zone = :tz')->execute(['tz' => $timezone]);
         } catch (PDOException $e) {
             throw new PDOException('Koneksi database gagal: ' . $e->getMessage(), (int) $e->getCode());
         }

@@ -34,8 +34,8 @@ final class PeminjamanService
                     'SELECT COALESCE(SUM(d.jumlah), 0)
                      FROM peminjaman p
                      JOIN detail_peminjaman d ON d.id_peminjaman = p.id_peminjaman
-                     WHERE p.id_anggota = :id_anggota AND p.status = :status',
-                    ['id_anggota' => $idAnggota, 'status' => 'dipinjam']
+                     WHERE p.id_anggota = :id_anggota AND p.status IN (:dipinjam, :terlambat)',
+                    ['id_anggota' => $idAnggota, 'dipinjam' => 'dipinjam', 'terlambat' => 'terlambat']
                 );
                 if ($aktif + $jumlah > (int) $aturan['maks_buku']) {
                     return self::ditolak('Jumlah melebihi batas maksimal pinjam.');

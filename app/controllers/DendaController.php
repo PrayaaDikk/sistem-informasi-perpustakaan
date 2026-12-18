@@ -34,8 +34,8 @@ final class DendaController extends Controller
             $this->flash('info', 'Info. Denda sudah lunas.');
         } else {
             App::db()->query(
-                'UPDATE denda SET status_bayar = :status, tanggal_bayar = CURDATE() WHERE id_denda = :id',
-                ['status' => 'lunas', 'id' => $idDenda]
+                'UPDATE denda SET status_bayar = :status, tanggal_bayar = :tanggal_bayar WHERE id_denda = :id',
+                ['status' => 'lunas', 'tanggal_bayar' => date('Y-m-d'), 'id' => $idDenda]
             );
             Audit::catat('denda_dibayar', 'denda', $idDenda, 'Pembayaran dicatat petugas');
             $this->flash('success', 'Berhasil. Pembayaran denda dicatat.');

@@ -62,6 +62,8 @@ final class PeminjamanController extends Controller
             $kembali = '/laporan';
         }
 
+        $bisaProses = Auth::hasRole(['petugas']) && in_array($peminjaman['status'], ['dipinjam', 'terlambat'], true);
+
         $this->view('peminjaman.show', [
             'title' => 'Detail Peminjaman',
             'peminjaman' => $peminjaman,
@@ -69,9 +71,9 @@ final class PeminjamanController extends Controller
             'hariTerlambat' => DendaService::hitungKeterlambatan($peminjaman['tanggal_jatuh_tempo'], date('Y-m-d')),
             'maksPerpanjang' => (int) AturanService::ambil()['maks_perpanjang'],
             'kembali' => $kembali,
-            'bisaPerpanjang' => Auth::hasRole(['anggota']) && $peminjaman['status'] === 'dipinjam',
-            'bisaProses' => Auth::hasRole(['petugas']) && $peminjaman['status'] === 'dipinjam',
-            'bisaLihatBukti' => Auth::hasRole(['petugas']) && $peminjaman['status'] === 'dikembalikan',
+            'bisaPerpanjang' => Auth::hasRole(['anggota']) && $peminjaman['status'] === 'dipinjam' && $statusTampil !== 'terlambat',
+            'bisaProses' => $bisaProses,
+            'bisaLihatBukti' => Auth::hasRole(['petugas']) && in_array($peminjaman['status'], ['dikembalikan', 'terlambat'], true) && $peminjaman['tanggal_kembali'] !== null,
         ]);
     }
 

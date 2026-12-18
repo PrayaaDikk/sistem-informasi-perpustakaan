@@ -7,8 +7,17 @@ use App\Core\Audit;
 
 final class PengembalianService
 {
+    public static function sinkronStatusTerlambat(): void
+    {
+        App::db()->query(
+            "UPDATE peminjaman SET status = 'terlambat' WHERE status = 'dipinjam' AND tanggal_jatuh_tempo < :hari_ini",
+            ['hari_ini' => date('Y-m-d')]
+        );
+    }
+
     public static function cari(int $id): ?array
     {
+        self::sinkronStatusTerlambat();
         return App::db()->fetch(
             'SELECT p.id_peminjaman, p.tanggal_pinjam, p.tanggal_jatuh_tempo, p.tanggal_kembali,
                     p.status AS status_peminjaman, p.jumlah_perpanjang,
@@ -31,6 +40,7 @@ final class PengembalianService
 
     public static function daftarAktif(): array
     {
+        self::sinkronStatusTerlambat();
         $items = App::db()->fetchAll(
             'SELECT p.id_peminjaman, p.tanggal_pinjam, p.tanggal_jatuh_tempo,
                     a.nama AS nama_anggota, a.nomor_anggota,
@@ -41,9 +51,9 @@ final class PengembalianService
              JOIN detail_peminjaman d ON d.id_peminjaman = p.id_peminjaman
              JOIN buku b ON b.id_buku = d.id_buku
              LEFT JOIN denda den ON den.id_peminjaman = p.id_peminjaman
-             WHERE p.status = :status
+             WHERE p.status IN (:dipinjam, :terlambat)
              ORDER BY p.tanggal_jatuh_tempo ASC, p.id_peminjaman DESC',
-            ['status' => 'dipinjam']
+            ['dipinjam' => 'dipinjam', 'terlambat' => 'terlambat']
         );
         foreach ($items as &$item) {
             $item['hari_terlambat'] = self::keterlambatan($item);
@@ -107,8 +117,8 @@ final class PengembalianService
                     return ['success' => true, 'message' => 'Info. Denda sudah lunas.'];
                 }
                 App::db()->query(
-                    'UPDATE denda SET status_bayar = :status, tanggal_bayar = CURDATE() WHERE id_denda = :id',
-                    ['status' => 'lunas', 'id' => $idDenda]
+                    'UPDATE denda SET status_bayar = :status, tanggal_bayar = :tanggal_bayar WHERE id_denda = :id',
+                    ['status' => 'lunas', 'tanggal_bayar' => date('Y-m-d'), 'id' => $idDenda]
                 );
                 Audit::catat('denda_dibayar', 'denda', $idDenda, 'Nominal ' . rupiah($denda['nominal']));
                 return ['success' => true, 'message' => 'Berhasil. Pembayaran denda dicatat.'];
@@ -129,11 +139,12 @@ final class PengembalianService
                      WHERE p.id_peminjaman = :id FOR UPDATE',
                     ['id' => $idPeminjaman]
                 );
-                if ($peminjaman === null || $peminjaman['status'] !== 'dipinjam') {
+                if ($peminjaman === null || !in_array($peminjaman['status'], ['dipinjam', 'terlambat'], true)) {
                     return ['success' => false, 'message' => 'Data tidak valid.'];
                 }
 
-                $hari = self::keterlambatan($peminjaman);
+                $tanggalKembali = date('Y-m-d');
+                $hari = DendaService::hitungKeterlambatan($peminjaman['tanggal_jatuh_tempo'], $tanggalKembali);
                 self::pastikanDenda($idPeminjaman, $hari);
 
                 $belumLunas = (int) App::db()->fetchColumn(
@@ -148,22 +159,25 @@ final class PengembalianService
                     'UPDATE buku SET stok = stok + :jumlah WHERE id_buku = :id',
                     ['jumlah' => (int) $peminjaman['jumlah'], 'id' => (int) $peminjaman['id_buku']]
                 );
+                $statusAkhir = $hari > 0 ? 'terlambat' : 'dikembalikan';
                 App::db()->query(
                     'UPDATE peminjaman
-                     SET tanggal_kembali = CURDATE(), status = :status, id_petugas = :id_petugas
+                     SET tanggal_kembali = :tanggal_kembali, status = :status, id_petugas = :id_petugas
                      WHERE id_peminjaman = :id',
                     [
-                        'status' => 'dikembalikan',
+                        'tanggal_kembali' => $tanggalKembali,
+                        'status' => $statusAkhir,
                         'id_petugas' => $idPetugas,
                         'id' => $idPeminjaman,
                     ]
                 );
 
                 $reservasi = App::db()->fetch(
-                    'SELECT id_reservasi, id_anggota
-                     FROM reservasi
-                     WHERE id_buku = :id_buku AND status = :status
-                     ORDER BY tanggal_reservasi, id_reservasi
+                    'SELECT r.id_reservasi, r.id_anggota, b.judul
+                     FROM reservasi r
+                     JOIN buku b ON b.id_buku = r.id_buku
+                     WHERE r.id_buku = :id_buku AND r.status = :status
+                     ORDER BY r.tanggal_reservasi, r.id_reservasi
                      LIMIT 1
                      FOR UPDATE',
                     ['id_buku' => (int) $peminjaman['id_buku'], 'status' => 'menunggu']
@@ -173,6 +187,16 @@ final class PengembalianService
                         'UPDATE reservasi SET status = :status WHERE id_reservasi = :id',
                         ['status' => 'siap', 'id' => (int) $reservasi['id_reservasi']]
                     );
+                    $pesan = 'Buku "' . $reservasi['judul'] . '" yang Anda reservasi sudah siap diambil.';
+                    App::db()->query(
+                        'INSERT INTO notifikasi (id_anggota, judul, pesan) VALUES (:id_anggota, :judul, :pesan)',
+                        [
+                            'id_anggota' => (int) $reservasi['id_anggota'],
+                            'judul' => 'Reservasi siap diambil',
+                            'pesan' => $pesan,
+                        ]
+                    );
+                    Audit::catat('notifikasi_reservasi', 'reservasi', (int) $reservasi['id_reservasi'], $pesan);
                 }
 
                 Audit::catat('pengembalian_selesai', 'peminjaman', $idPeminjaman, 'Stok buku ditambah ' . (int) $peminjaman['jumlah']);
