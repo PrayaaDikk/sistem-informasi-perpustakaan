@@ -3,4 +3,4 @@ storage/backups/*
 config/database.php
 *.log
 /docs
-/PROMPT.
+/PROMPT.md
